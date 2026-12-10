@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>소수 나선</title>
+<meta name="description" content="소수를 나선으로 늘어놓으면 뜻밖의 줄무늬가 나타납니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #0b0c13; --ink: #eef0f8; --dim: #a9aec6; --gold: #ffd98a; --line: rgba(255,255,255,.14); --card: rgba(16,18,30,.8); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: "Noto Sans KR", system-ui, sans-serif; overflow: hidden; }
+canvas#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 10px 34px rgba(0,0,0,.4); }
+#head { position: fixed; left: 14px; top: 14px; padding: 12px 16px; max-width: min(360px, 62vw); pointer-events: none; }
+#head h1 { margin: 0; font: 700 22px "Gowun Batang", serif; color: var(--gold); }
+#head p { margin: 4px 0 0; font-size: 12.5px; color: var(--dim); line-height: 1.5; }
+#panel { position: fixed; right: 14px; top: 14px; width: 292px; max-height: calc(100% - 28px); overflow: auto; padding: 14px 16px 16px; }
+#panel h2 { margin: 14px 0 8px; font-size: 12px; font-weight: 700; color: var(--gold); letter-spacing: .04em; }
+#panel h2:first-child { margin-top: 0; }
+.row { margin: 9px 0; font-size: 13px; }
+.row label { display: flex; justify-content: space-between; gap: 8px; color: var(--dim); margin-bottom: 4px; }
+.row label b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; accent-color: var(--gold); margin: 0; }
+select { width: 100%; padding: 8px 10px; border-radius: 10px; background: #171a2a; color: var(--ink); border: 1px solid var(--line); font: inherit; }
+.btns { display: flex; flex-wrap: wrap; gap: 7px; margin: 9px 0; }
+button.b { flex: 1 1 auto; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: #1b1e30; color: var(--ink); font: 500 13px "Noto Sans KR", sans-serif; cursor: pointer; }
+button.b:hover { background: #262a42; }
+button.b.pri { background: var(--gold); color: #17140a; border-color: transparent; font-weight: 700; }
+button.b.on { outline: 2px solid var(--gold); }
+.stat { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed rgba(255,255,255,.09); color: var(--dim); }
+.stat b { color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.note { font-size: 12.5px; color: var(--dim); line-height: 1.65; margin: 8px 0 0; }
+.note b { color: var(--gold); font-weight: 700; }
+#info { position: fixed; left: 14px; bottom: 14px; width: min(430px, calc(100% - 28px)); padding: 12px 16px; font-size: 13.5px; line-height: 1.7; color: #d5d9ea; }
+#info h3 { margin: 0 0 4px; font: 700 15px "Gowun Batang", serif; color: var(--gold); cursor: pointer; display: flex; justify-content: space-between; }
+#info.min > div { display: none; }
+#info b { color: var(--gold); }
+#panelBtn { display: none; }
+canvas.chart { width: 100%; height: 90px; background: #10121e; border-radius: 10px; border: 1px solid var(--line); display: block; margin-top: 8px; }
+@media (max-width: 760px) {
+  #panel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 44vh; }
+  #panel.min { max-height: 46px; overflow: hidden; }
+  #panelBtn { display: block; position: sticky; top: -14px; margin: -14px -16px 8px; padding: 12px 16px; width: calc(100% + 32px); background: #14172a; border: 0; border-bottom: 1px solid var(--line); color: var(--gold); font: 700 13px "Noto Sans KR"; text-align: left; z-index: 2; }
+  #head p { display: none; }
+  #info { top: 66px; bottom: auto; left: 8px; width: calc(100% - 16px); font-size: 12.5px; }
+  #head { left: 8px; top: 8px; }
+}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="head" class="card"><h1>소수 나선</h1><p>소수를 나선으로 늘어놓으면 뜻밖의 줄무늬가 나타납니다.</p></div>
+<div id="panel" class="card"><button id="panelBtn">⚙ 조절판 접기 · 펴기</button></div>
+<div id="info" class="card"><h3><span>ⓘ 제멋대로인 듯한 소수의 무늬</span><span>▾</span></h3><div><b>소수</b>는 1 과 자기 자신으로만 나누어떨어지는 2 이상의 수입니다. 다음 소수가 언제 나올지 알려 주는 간단한 식은 없습니다. 그런데 수를 나선으로 감아 놓고 소수만 표시하면 줄무늬가 보입니다. 줄 하나는 이차식 하나에 해당하고, 어떤 이차식은 유난히 소수를 많이 만듭니다. 오일러가 찾은 <b>n² + n + 41</b> 은 n = 0 부터 39 까지 모두 소수입니다. 소수가 얼마나 자주 나오는지는 알려져 있습니다. N 이하의 소수는 약 <b>N ÷ ln N</b> 개입니다(소수 정리).</div></div>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+// ───────── 공용 틀: 장면 · 조명 · 조절판 ─────────
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0b0c13);
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.05, 400);
+const controls = new OrbitControls(camera, canvas); controls.enableDamping = true; controls.dampingFactor = 0.08;
+scene.add(new THREE.HemisphereLight(0xfff1dc, 0x2b2a33, 1.15));
+const sun = new THREE.DirectionalLight(0xffffff, 1.9); sun.position.set(6, 12, 9); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 50 }); sun.shadow.bias = -0.0004;
+scene.add(sun); scene.add(sun.target);
+const fill = new THREE.PointLight(0xffc98a, 30, 60, 1.6); fill.position.set(-8, 6, -6); scene.add(fill);
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); refit(); });
+// 세로로 좁은 화면에서는 가로가 잘리지 않게 카메라를 그만큼 뒤로 뺀다
+let fitK = 1;
+function refit(fresh) {
+  if (fresh) fitK = 1;
+  const k = Math.max(1, Math.min(2.3, 0.95 / camera.aspect)), d = camera.position.clone().sub(controls.target).multiplyScalar(k / fitK);
+  camera.position.copy(controls.target).add(d); fitK = k;
+}
+
+const GOLD = 0xffd98a, SKY = 0x8fd0ff, PINK = 0xff8fb8, MINT = 0x8be8b0, LILAC = 0xc9b0ff, SLATE = 0x30323f;
+const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.15, ...o });
+function addFloor(y = 0, size = 60) {
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(size, size), std(0x15161d, { roughness: 0.9 }));
+  f.rotation.x = -Math.PI / 2; f.position.y = y; f.receiveShadow = true; scene.add(f);
+  const g = new THREE.GridHelper(size, size, 0x5a4c36, 0x24252f); g.position.y = y + 0.002; scene.add(g);
+  return f;
+}
+function textSprite(text, color = "#eef0f8", h = 0.5) {
+  const cv = document.createElement("canvas"), g = cv.getContext("2d"), F = '700 64px "Noto Sans KR", sans-serif';
+  g.font = F; cv.width = Math.ceil(g.measureText(text).width) + 24; cv.height = 84;
+  g.font = F; g.fillStyle = color; g.textBaseline = "middle"; g.textAlign = "center"; g.fillText(text, cv.width / 2, 44);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
+  s.scale.set(h * cv.width / cv.height, h, 1); return s;
+}
+function clearGroup(g) { for (const o of [...g.children]) { g.remove(o); o.traverse?.((m) => { m.geometry?.dispose(); if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { x.map?.dispose(); x.dispose(); }); }); } }
+
+const panel = document.getElementById("panel");
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+let btnRow = null;
+const ui = {
+  head(t) { btnRow = null; panel.appendChild(el("h2", "", t)); },
+  slider(label, min, max, step, val, fmt, fn) {
+    btnRow = null; const r = el("div", "row"), lb = el("label", "", `<span>${label}</span><b></b>`), inp = el("input");
+    Object.assign(inp, { type: "range", min, max, step, value: val }); r.append(lb, inp); panel.appendChild(r);
+    const show = () => { lb.lastChild.textContent = fmt(+inp.value); };
+    inp.addEventListener("input", () => { show(); fn(+inp.value); }); show();
+    return { get: () => +inp.value, set(v, fire = false) { inp.value = v; show(); if (fire) fn(+inp.value); }, row: r };
+  },
+  select(label, opts, val, fn) {
+    btnRow = null; const r = el("div", "row"), s = el("select");
+    r.appendChild(el("label", "", `<span>${label}</span>`));
+    for (const [v, t] of opts) { const o = el("option", "", t); o.value = v; s.appendChild(o); }
+    s.value = val; s.addEventListener("change", () => fn(s.value)); r.appendChild(s); panel.appendChild(r);
+    return { get: () => s.value, set(v) { s.value = v; } };
+  },
+  button(label, fn, pri = false) {
+    if (!btnRow) { btnRow = el("div", "btns"); panel.appendChild(btnRow); }
+    const b = el("button", "b" + (pri ? " pri" : ""), label); b.addEventListener("click", () => fn(b)); btnRow.appendChild(b); return b;
+  },
+  toggle(label, val, fn) { const b = ui.button(label, () => { val = !val; b.classList.toggle("on", val); fn(val); }); b.classList.toggle("on", val); return { get: () => val, set(v) { val = v; b.classList.toggle("on", v); } }; },
+  stat(label) { btnRow = null; const s = el("div", "stat", `<span>${label}</span><b>–</b>`); panel.appendChild(s); return (t) => { s.lastChild.textContent = t; }; },
+  note(html) { btnRow = null; const n = el("p", "note", html); panel.appendChild(n); return n; },
+  chart() { btnRow = null; const c = el("canvas", "chart"); c.width = 520; c.height = 180; panel.appendChild(c); return c; },
+};
+// 좁은 화면에서 조절판을 펴면 그 높이만큼 장면을 위로 올려 가려지지 않게 한다
+function viewShift() {
+  const open = innerWidth < 760 && !panel.classList.contains("min");
+  if (open) camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(panel.offsetHeight * 0.42), innerWidth, innerHeight); else camera.clearViewOffset();
+}
+document.getElementById("panelBtn").onclick = () => { panel.classList.toggle("min"); viewShift(); };
+addEventListener("resize", viewShift);
+const infoEl = document.getElementById("info"); infoEl.querySelector("h3").onclick = () => infoEl.classList.toggle("min");
+if (innerWidth < 760) { infoEl.classList.add("min"); panel.classList.add("min"); }
+const frames = []; const onFrame = (f) => frames.push(f);
+const clock = new THREE.Clock();
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  for (const f of frames) f(dt, t);
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+}
+
+// ───────── 체험관 ─────────
+camera.position.set(0, 0, 13.5); controls.target.set(0, 0, 0);
+const TAU = Math.PI * 2, NMAX = 40000;
+const isP = new Uint8Array(NMAX + 3).fill(1); isP[0] = isP[1] = 0;
+for (let i = 2; i * i <= NMAX + 2; i++) if (isP[i]) for (let j = i * i; j <= NMAX + 2; j += i) isP[j] = 0;
+const euler = new Uint8Array(NMAX + 1); for (let k = 0; k * k + k + 41 <= NMAX; k++) euler[k * k + k + 41] = 1;
+let N = 10000, layout = "ulam", K = 6, hl = "none", comp = false, spin = true, tr = 1;
+const dot = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"); g.fillStyle = "#fff"; g.beginPath(); g.arc(32, 32, 29, 0, TAU); g.fill(); return new THREE.CanvasTexture(c); })();
+const geo = new THREE.BufferGeometry(), cur = new Float32Array(NMAX * 3), tgt = new Float32Array(NMAX * 3), col = new Float32Array(NMAX * 3);
+geo.setAttribute("position", new THREE.BufferAttribute(cur, 3)); geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+const mat = new THREE.PointsMaterial({ size: 0.1, map: dot, alphaTest: 0.5, vertexColors: true, sizeAttenuation: true });
+const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+function ulamXY(n) {   // 1 을 가운데에 놓고 네모나게 감아 나간다
+  if (n === 1) return [0, 0]; const k = Math.ceil((Math.sqrt(n) - 1) / 2), t = 2 * k + 1, m = t * t, s = t - 1;
+  if (n >= m - s) return [k - (m - n), -k]; if (n >= m - 2 * s) return [-k, -k + (m - s - n)]; if (n >= m - 3 * s) return [-k + (m - 2 * s - n), k]; return [k, k - (m - 3 * s - n)];
+}
+const LAY = {
+  ulam: { n: "울람 나선 (네모로 감기)", size: () => 9.4 / Math.sqrt(N), f: (n, o, i) => { const [x, y] = ulamXY(n), s = 9.2 / Math.sqrt(N); o[i] = x * s; o[i + 1] = y * s; o[i + 2] = 0; },
+    d: "1 을 가운데 놓고 수를 네모나게 감아 적은 뒤 소수만 남겼습니다. 1963년 울람이 지루한 발표를 듣다 낙서하며 찾아냈습니다. 소수가 <b>비스듬한 줄</b>을 따라 늘어서는데, 그런 줄은 n² + n + 41 같은 이차식에 해당합니다." },
+  sacks: { n: "색스 나선 (둥글게 감기)", size: () => 8.6 / Math.sqrt(N), f: (n, o, i) => { const r = Math.sqrt(n), s = 4.7 / Math.sqrt(N); o[i] = r * Math.cos(TAU * r) * s; o[i + 1] = r * Math.sin(TAU * r) * s; o[i + 2] = 0; },
+    d: "수 n 을 중심에서 √n 만큼 떨어진 곳에, 한 바퀴 돌 때마다 제곱수가 오도록 놓았습니다. 제곱수 1, 4, 9, 16 … 은 오른쪽 가로줄에 모입니다. 소수가 많은 <b>휘어진 줄</b>과 거의 없는 줄이 뚜렷이 갈립니다." },
+  polar: { n: "(n, n 라디안) 으로 찍기", size: () => 0.065 + 500 / N * 0.08, f: (n, o, i) => { const s = 4.7 / N; o[i] = n * Math.cos(n) * s; o[i + 1] = n * Math.sin(n) * s; o[i + 2] = 0; },
+    d: "소수 p 를 중심에서 p 만큼 떨어지고 p 라디안만큼 돈 곳에 찍었습니다. 수를 적게 보면 나선 팔 <b>20개</b>가, 많이 보면 바큇살 <b>280개</b>가 보입니다. 44 ÷ 7 과 710 ÷ 113 이 2π 에 아주 가깝기 때문이고, 빈 팔은 2, 3, 5 같은 수의 배수가 차지한 자리입니다." },
+  helix: { n: "원기둥에 감기 (한 바퀴에 k 개)", size: () => 0.11, f: (n, o, i) => { const a = (TAU * n) / K; o[i] = 3.2 * Math.cos(a); o[i + 1] = (n / N) * 9 - 4.5; o[i + 2] = 3.2 * Math.sin(a); },
+    d: "수를 원기둥에 한 바퀴에 k 개씩 감아 올렸습니다. 세로줄은 k 로 나눈 나머지가 같은 수들입니다. k = 6 이면 소수는 2, 3 을 빼고 <b>나머지가 1 과 5 인 두 줄</b>에만 있습니다. k 를 소수로 바꾸면 줄 하나만 비고 나머지에 고르게 퍼집니다." },
+};
+const C = { p: new THREE.Color(0xffd98a), c: new THREE.Color(0x2c2f40), a: new THREE.Color(0xff6f9f), b: new THREE.Color(0x7fc8ff), m: new THREE.Color(0x7dffb0), dimp: new THREE.Color(0x8d7d5c) };
+function colorOf(n) {
+  if (!isP[n]) return C.c;
+  if (hl === "twin") return isP[n + 2] || (n > 2 && isP[n - 2]) ? C.a : C.dimp;
+  if (hl === "euler") return euler[n] ? C.m : C.dimp;
+  if (hl === "mod4") return n % 4 === 1 ? C.b : n % 4 === 3 ? C.a : C.p;
+  return C.p;
+}
+let count = 0;
+function rebuild(jump) {
+  const L = LAY[layout]; let k = 0, np = 0, tw = 0, eu = 0;
+  for (let n = 1; n <= N; n++) {
+    if (isP[n]) { np++; if (isP[n + 2] && n + 2 <= N) tw++; if (euler[n]) eu++; } else if (!comp) continue;
+    L.f(n, tgt, k * 3); const c = colorOf(n); col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; k++;
+  }
+  count = k; geo.setDrawRange(0, k); geo.attributes.color.needsUpdate = true; mat.size = L.size() * (comp ? 0.8 : 1);
+  if (jump) { cur.set(tgt); geo.attributes.position.needsUpdate = true; tr = 1; } else tr = 0;
+  sN(N.toLocaleString()); sP(np.toLocaleString() + "개"); sLn(Math.round(N / Math.log(N)).toLocaleString() + "개"); sR((np / N * 100).toFixed(2) + "%");
+  sX(hl === "twin" ? `쌍둥이 소수 ${tw}쌍` : hl === "euler" ? `n² + n + 41 꼴 소수 ${eu}개` : hl === "mod4" ? "4로 나눈 나머지 1 은 하늘색, 3 은 분홍" : "–");
+  noteEl.innerHTML = L.d; kS.row.style.display = layout === "helix" ? "" : "none";
+}
+onFrame((dt) => {
+  if (tr < 1) { tr = Math.min(1, tr + dt * 1.2); const e = 1 - Math.exp(-dt * 7); for (let i = 0; i < count * 3; i++) cur[i] += (tgt[i] - cur[i]) * (tr >= 1 ? 1 : e); geo.attributes.position.needsUpdate = true; }
+  if (layout === "helix" && spin) pts.rotation.y += dt * 0.25; else if (layout !== "helix") pts.rotation.y *= Math.exp(-dt * 6);
+});
+ui.head("소수 늘어놓기");
+ui.select("놓는 방법", Object.entries(LAY).map(([k, v]) => [k, v.n]), layout, (v) => { layout = v; rebuild(false); });
+ui.slider("어디까지 볼까 (N)", 500, NMAX, 500, N, (v) => v.toLocaleString(), (v) => { N = v; rebuild(true); });
+const kS = ui.slider("한 바퀴에 놓는 수 k", 2, 60, 1, K, (v) => v + "개", (v) => { K = v; rebuild(true); });
+ui.select("색으로 가려내기", [["none", "소수 모두 금색"], ["twin", "쌍둥이 소수 (차가 2)"], ["euler", "n² + n + 41 꼴"], ["mod4", "4로 나눈 나머지"]], hl, (v) => { hl = v; rebuild(true); });
+ui.toggle("소수 아닌 수도 보기", false, (v) => { comp = v; rebuild(true); });
+ui.toggle("원기둥 돌리기", true, (v) => { spin = v; });
+ui.head("세어 보기");
+const sN = ui.stat("N"), sP = ui.stat("N 이하의 소수"), sLn = ui.stat("N ÷ ln N (어림)"), sR = ui.stat("소수의 비율"), sX = ui.stat("가려낸 것");
+const noteEl = ui.note("");
+rebuild(true);
+
+refit();
+loop();
+</script>
+<script id="gallery-back">(function(){try{
+var emb=window.top!==window,K="fromMathCenter",q=new URLSearchParams(location.search),r=document.referrer||"";
+if(!emb&&(q.has("from")||/math-3d-center/.test(r))){try{sessionStorage.setItem(K,"1")}catch(e){}}
+var on=emb;if(!emb){try{on=sessionStorage.getItem(K)==="1"}catch(e){on=q.has("from")||/math-3d-center/.test(r)}}
+if(!on)return;
+var s=location.pathname.split("/").filter(Boolean)[0]||location.hostname.split(".")[0],a;
+function fs(){return document.fullscreenElement||document.webkitFullscreenElement||null}
+function place(){if(!a)return;var f=fs(),host=(f&&f.appendChild&&!/^(CANVAS|VIDEO|IMG)$/.test(f.tagName))?f:document.body;
+if(a.parentNode!==host)host.appendChild(a);a.style.display=(emb&&!f)?"none":"";}
+function add(){if(document.getElementById("galleryBackBtn"))return;a=document.createElement("a");a.id="galleryBackBtn";
+a.href="https://infgrp.github.io/math-3d-center/#"+s;a.textContent="← 복도로 나가기";
+a.style.cssText="position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:2147483647;padding:9px 18px;border-radius:999px;font:700 14px 'Noto Sans KR',system-ui,sans-serif;color:#0a0d1c;background:#ffb35c;text-decoration:none;box-shadow:0 6px 22px rgba(0,0,0,.5);opacity:.92";
+a.draggable=false;a.title="끌어서 옮길 수 있어요";a.style.touchAction="none";a.style.userSelect="none";a.style.webkitUserSelect="none";a.style.cursor="pointer";
+var P=null,st=null,mv=false,PK="mc.backPos";try{P=JSON.parse(localStorage.getItem(PK))}catch(e){}
+function put(){if(!P||typeof P.x!=="number")return;var w=a.offsetWidth||170,h=a.offsetHeight||38,W=innerWidth,H=innerHeight;
+a.style.left=Math.min(Math.max(P.x*W,w/2+6),Math.max(w/2+6,W-w/2-6))+"px";a.style.top=Math.min(Math.max(P.y*H,h/2+6),Math.max(h/2+6,H-h/2-6))+"px";a.style.transform="translate(-50%,-50%)";}
+a.addEventListener("pointerdown",function(e){if(e.button)return;var r=a.getBoundingClientRect();st={x:e.clientX,y:e.clientY,cx:r.left+r.width/2,cy:r.top+r.height/2,id:e.pointerId};mv=false});
+a.addEventListener("pointermove",function(e){if(!st||e.pointerId!==st.id)return;var dx=e.clientX-st.x,dy=e.clientY-st.y;if(!mv){if(Math.sqrt(dx*dx+dy*dy)<8)return;mv=true;try{a.setPointerCapture(st.id)}catch(x){}}P={x:(st.cx+dx)/innerWidth,y:(st.cy+dy)/innerHeight};put()});
+function end(){if(!st)return;st=null;if(mv){try{localStorage.setItem(PK,JSON.stringify(P))}catch(x){}setTimeout(function(){mv=false},0)}}
+a.addEventListener("pointerup",end);a.addEventListener("pointercancel",end);
+a.addEventListener("click",function(e){if(mv){e.preventDefault();e.stopImmediatePropagation()}},true);
+window.addEventListener("resize",put);
+a.addEventListener("click",function(e){var f=fs();
+if(emb){e.preventDefault();try{if(f)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}
+try{parent.postMessage({type:"gallery-close-lab"},"*")}catch(x){}}
+else if(f){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(x){}}});
+place();put();}
+document.addEventListener("fullscreenchange",place);document.addEventListener("webkitfullscreenchange",place);
+if(document.body)add();else document.addEventListener("DOMContentLoaded",add);
+}catch(e){}})();</script>
+</body>
+</html>
